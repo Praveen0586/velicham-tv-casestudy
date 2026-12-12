@@ -1,0 +1,682 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Velicham TV — Engineering Case Study | Praveen</title>
+  <meta name="description" content="Standalone engineering case study for Velicham TV — combining in-app TV streaming, digital membership registration, Razorpay one-time payments, automated card generation, and Google Cloud Run architecture.">
+  <link rel="icon" href="data:image/svg+xml,&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 32 32&#39;&gt;&lt;rect width=&#39;32&#39; height=&#39;32&#39; rx=&#39;6&#39; fill=&#39;%23FFFFFF&#39; stroke=&#39;%23E2E8F0&#39;/&gt;&lt;path d=&#39;M9 10L16 22L23 10H19L16 15.5L13 10H9Z&#39; fill=&#39;%232563EB&#39;/&gt;&lt;/svg&gt;">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#FFFFFF',
+            'surface-card': '#FFFFFF',
+            'surface-secondary': '#F8FAFC',
+            'primary': '#2563EB',
+            'on-primary': '#FFFFFF',
+            'primary-soft': '#EFF6FF',
+            'on-primary-soft': '#1E3A8A',
+            'secondary': '#C2410C',
+            'on-secondary': '#FFFFFF',
+            'on-surface': '#0F172A',
+            'on-surface-muted': '#475569',
+            'outline': '#E2E8F0',
+            'outline-strong': '#CBD5E1',
+          },
+          fontFamily: {
+            'headline': ['"Space Grotesk"', 'sans-serif'],
+            'body': ['"Inter"', 'sans-serif'],
+            'label': ['"JetBrains Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-xl': ['64px', { lineHeight: '66px', letterSpacing: '-1.8px', fontWeight: '700' }],
+            'display-lg-mobile': ['36px', { lineHeight: '40px', letterSpacing: '-0.8px', fontWeight: '700' }],
+            'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.7px', fontWeight: '700' }],
+            'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+            'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'title-lg': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+            'body-lg': ['17px', { lineHeight: '28px', fontWeight: '400' }],
+            'body-md': ['15px', { lineHeight: '24px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '20px', fontWeight: '400' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '500' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto !important; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Sticky Navigation (matching reference layout) -->
+    <header class="sticky top-0 z-50 bg-surface/95 border-b border-outline">
+      <div class="max-w-[1200px] mx-auto px-6 md:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="#overview" class="flex items-center gap-3 font-label text-label-md tracking-wider text-on-surface hover:text-primary transition-colors">
+          <img src="https://velichamtv.org/wp-content/uploads/2018/04/Velicham-WEb.png" alt="Velicham TV" class="h-7 w-auto object-contain">
+          <span>PRAVEEN <span class="text-on-surface-muted">/</span> <span class="text-primary">ENGINEERING</span></span>
+        </a>
+
+        <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-7">
+          <a href="#overview" data-nav-link class="font-body text-body-sm font-medium text-primary hover:text-primary transition-colors">Overview</a>
+          <a href="#experience" data-nav-link class="font-body text-body-sm font-medium text-on-surface-muted hover:text-on-surface transition-colors">Experience</a>
+          <a href="#architecture" data-nav-link class="font-body text-body-sm font-medium text-on-surface-muted hover:text-on-surface transition-colors">Architecture</a>
+          <a href="#engineering" data-nav-link class="font-body text-body-sm font-medium text-on-surface-muted hover:text-on-surface transition-colors">Engineering</a>
+          <a href="#modernisation" data-nav-link class="font-body text-body-sm font-medium text-on-surface-muted hover:text-on-surface transition-colors">Modernisation</a>
+          <a href="#tech-stack" data-nav-link class="font-body text-body-sm font-medium text-on-surface-muted hover:text-on-surface transition-colors">Tech stack</a>
+        </nav>
+
+        <button id="mobile-menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav-drawer" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded bg-surface-secondary text-on-surface border border-outline hover:border-primary hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+        </button>
+      </div>
+
+      <div id="mobile-nav-drawer" hidden class="lg:hidden bg-surface-secondary border-t border-outline px-6 py-4">
+        <nav aria-label="Mobile navigation" class="flex flex-col gap-2">
+          <a href="#overview" class="mobile-nav-link py-2 font-body text-body-sm font-medium text-on-surface hover:text-primary">Overview</a>
+          <a href="#experience" class="mobile-nav-link py-2 font-body text-body-sm font-medium text-on-surface-muted hover:text-primary">Experience</a>
+          <a href="#architecture" class="mobile-nav-link py-2 font-body text-body-sm font-medium text-on-surface-muted hover:text-primary">Architecture</a>
+          <a href="#engineering" class="mobile-nav-link py-2 font-body text-body-sm font-medium text-on-surface-muted hover:text-primary">Engineering</a>
+          <a href="#modernisation" class="mobile-nav-link py-2 font-body text-body-sm font-medium text-on-surface-muted hover:text-primary">Modernisation</a>
+          <a href="#tech-stack" class="mobile-nav-link py-2 font-body text-body-sm font-medium text-on-surface-muted hover:text-primary">Tech stack</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- 1. HERO SECTION (Editorial Split + Arc Motif + 6-Block Dashboard Frame) -->
+      <section id="overview" class="relative overflow-hidden border-b border-outline py-14 md:py-20 bg-surface">
+        <!-- Subtle Geometric Arc Motif (from reference) -->
+        <div class="hidden lg:block absolute -top-24 right-0 w-[620px] h-[620px] pointer-events-none opacity-60" aria-hidden="true">
+          <svg viewBox="0 0 600 600" fill="none" class="w-full h-full">
+            <circle cx="420" cy="260" r="240" stroke="#EFF6FF" stroke-width="44"></circle>
+            <circle cx="420" cy="260" r="160" stroke="#F8FAFC" stroke-width="28"></circle>
+          </svg>
+        </div>
+
+        <div class="relative max-w-[1200px] mx-auto px-6 md:px-8 flex flex-col gap-12">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <!-- Left 7 cols -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+              <span class="font-label text-label-md text-primary tracking-wider">
+                SELECTED PROJECT / MOBILE + CLOUD ENGINEERING
+              </span>
+
+              <h1 class="font-headline font-bold text-display-lg-mobile md:text-display-xl text-on-surface tracking-tight" style="-webkit-text-stroke: 0.6px currentColor;">
+                Velicham<br><span class="text-primary">TV.</span>
+              </h1>
+
+              <p class="font-body text-body-lg text-on-surface-muted max-w-prose text-pretty">
+                A streaming experience and digital membership-registration platform built for the collaboration between <strong class="font-bold text-on-surface">Velicham TV</strong> and the VCK party — bringing channel access, member onboarding, payments and administrative reporting into one connected system.
+              </p>
+
+              <!-- Rounded Pill Tech Tags -->
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <span class="px-3.5 py-1 rounded-full bg-surface-secondary border border-outline font-body text-body-sm text-on-surface">Flutter</span>
+                <span class="px-3.5 py-1 rounded-full bg-surface-secondary border border-outline font-body text-body-sm text-on-surface">Dart</span>
+                <span class="px-3.5 py-1 rounded-full bg-surface-secondary border border-outline font-body text-body-sm text-on-surface">Node.js</span>
+                <span class="px-3.5 py-1 rounded-full bg-primary-soft border border-primary/30 font-body text-body-sm text-on-primary-soft">Google Cloud Run</span>
+                <span class="px-3.5 py-1 rounded-full bg-surface-secondary border border-outline font-body text-body-sm text-on-surface">Firebase Firestore</span>
+                <span class="px-3.5 py-1 rounded-full bg-surface-secondary border border-outline font-body text-body-sm text-on-surface">Google Cloud Storage</span>
+                <span class="px-3.5 py-1 rounded-full bg-surface-secondary border border-outline font-body text-body-sm text-on-surface">Razorpay</span>
+                <span class="px-3.5 py-1 rounded-full bg-surface-secondary border border-outline font-body text-body-sm text-on-surface">Local Caching</span>
+                <span class="px-3.5 py-1 rounded-full bg-surface-secondary border border-outline font-body text-body-sm text-on-surface">PDF Generation</span>
+              </div>
+            </div>
+
+            <!-- Right 5 cols: Clean Editorial Vertical-Bordered Spec List -->
+            <div class="lg:col-span-5 lg:border-l lg:border-outline lg:pl-10 flex flex-col gap-5">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-headline text-title-md text-on-surface">Project focus</span>
+                <span class="font-body text-body-sm text-on-surface-muted">Streaming + digital membership operations</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-headline text-title-md text-on-surface">Mobile framework</span>
+                <span class="font-body text-body-sm text-on-surface-muted">Flutter &amp; Dart</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-headline text-title-md text-on-surface">Backend</span>
+                <span class="font-body text-body-sm text-on-surface-muted">Node.js deployed on Google Cloud Run</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-headline text-title-md text-on-surface">Data services</span>
+                <span class="font-body text-body-sm text-on-surface-muted">Firebase Firestore + Google Cloud Storage</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-headline text-title-md text-on-surface">Payments</span>
+                <span class="font-body text-body-sm text-on-surface-muted">Razorpay one-time payment integration</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6-Block Technical Dashboard Frame (from reference) -->
+          <div class="bg-surface-secondary border border-outline rounded-xl p-4 md:p-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div class="bg-primary-soft border border-primary/30 rounded-lg p-5 flex items-start justify-between gap-4">
+                <div class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-primary-soft">01 / WATCH</span>
+                  <p class="font-headline text-title-md text-on-primary-soft">TV streaming in-app.</p>
+                </div>
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">live_tv</span>
+              </div>
+
+              <div class="bg-surface-card border border-outline hover:border-primary rounded-lg p-5 flex items-start justify-between gap-4 transition-colors shadow-sm">
+                <div class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-surface-muted">02 / JOIN</span>
+                  <p class="font-headline text-title-md text-on-surface">Digital membership registration.</p>
+                </div>
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">how_to_reg</span>
+              </div>
+
+              <div class="bg-surface-card border border-outline hover:border-secondary rounded-lg p-5 flex items-start justify-between gap-4 transition-colors shadow-sm">
+                <div class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-secondary">03 / PAY</span>
+                  <p class="font-headline text-title-md text-on-surface">One-time membership payment.</p>
+                </div>
+                <span class="material-symbols-outlined text-secondary text-headline-md" aria-hidden="true">payments</span>
+              </div>
+
+              <div class="bg-surface-card border border-outline hover:border-primary rounded-lg p-5 flex items-start justify-between gap-4 transition-colors shadow-sm">
+                <div class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-surface-muted">04 / ISSUE</span>
+                  <p class="font-headline text-title-md text-on-surface">Personalised membership card.</p>
+                </div>
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">badge</span>
+              </div>
+
+              <div class="bg-surface-card border border-outline hover:border-secondary rounded-lg p-5 flex items-start justify-between gap-4 transition-colors shadow-sm">
+                <div class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-secondary">05 / OPERATE</span>
+                  <p class="font-headline text-title-md text-on-surface">Administrative review and reporting.</p>
+                </div>
+                <span class="material-symbols-outlined text-secondary text-headline-md" aria-hidden="true">admin_panel_settings</span>
+              </div>
+
+              <div class="bg-surface-card border border-outline hover:border-primary rounded-lg p-5 flex items-start justify-between gap-4 transition-colors shadow-sm">
+                <div class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-surface-muted">06 / STORE</span>
+                  <p class="font-headline text-title-md text-on-surface">Cloud-backed member records and documents.</p>
+                </div>
+                <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">cloud_done</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PROJECT OVERVIEW — THE TWO EXPERIENCES -->
+      <section id="experience" class="bg-surface-secondary border-b border-outline py-14 md:py-20">
+        <div class="max-w-[1200px] mx-auto px-6 md:px-8 flex flex-col gap-10">
+          <div class="max-w-3xl flex flex-col gap-3">
+            <span class="font-label text-label-md text-primary">PROJECT OVERVIEW</span>
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
+              Two Connected Experiences. One Platform.
+            </h2>
+            <p class="font-body text-body-md text-on-surface-muted">
+              The mobile application serves two distinct purposes within a unified interface: free public channel streaming and a structured digital membership-registration system.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <!-- Experience A -->
+            <article class="lg:col-span-5 bg-surface-card border border-outline rounded-lg p-6 shadow-sm flex flex-col justify-between gap-5">
+              <div class="flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-primary">EXPERIENCE A</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-primary-soft border border-primary/30 font-label text-label-md text-on-primary-soft">Free · No Subscription</span>
+                </div>
+                <h3 class="font-headline font-bold text-headline-md text-on-surface"><strong class="font-bold">Velicham TV</strong> Streaming</h3>
+                <p class="font-body text-body-md text-on-surface-muted">
+                  The home screen integrates the official public streaming URL of <strong class="font-bold text-on-surface">Velicham TV</strong>. Users can open the application, access the TV channel&#39;s streaming experience, and watch programmes and TV shows directly inside the app.
+                </p>
+              </div>
+              <div class="p-4 rounded bg-surface-secondary border border-outline">
+                <p class="font-body text-body-sm text-on-surface">
+                  The streaming experience does not require a subscription or any payment.
+                </p>
+              </div>
+            </article>
+
+            <!-- Experience B -->
+            <article class="lg:col-span-7 bg-surface-card border border-outline border-t-2 border-t-primary rounded-lg p-6 shadow-sm flex flex-col justify-between gap-5">
+              <div class="flex flex-col gap-4">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="font-label text-label-md text-secondary">EXPERIENCE B · PRIMARY OPERATIONAL PURPOSE</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-surface-secondary border border-outline font-label text-label-md text-on-surface-muted">Public Meeting Drive</span>
+                </div>
+                <h3 class="font-headline text-headline-md text-on-surface">Digital VCK Membership</h3>
+                <p class="font-body text-body-md text-on-surface-muted">
+                  Created to support a membership drive associated with a public meeting organised through the <strong class="font-bold text-on-surface">Velicham TV</strong> and VCK collaboration in Tamil Nadu, modernising onboarding to replace manual registration handling.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-body text-body-sm text-on-surface">
+                  <div class="p-3 rounded bg-surface-secondary border border-outline">• Enter personal details &amp; phone number</div>
+                  <div class="p-3 rounded bg-surface-secondary border border-outline">• Enter Aadhaar details</div>
+                  <div class="p-3 rounded bg-surface-secondary border border-outline">• Upload personal photograph &amp; Aadhaar document</div>
+                  <div class="p-3 rounded bg-surface-secondary border border-outline">• One-time Razorpay fee → Digital Card &amp; PDF</div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. USER JOURNEY — FROM REGISTRATION TO MEMBERSHIP CARD -->
+      <section class="border-b border-outline py-14 md:py-20 bg-surface">
+        <div class="max-w-[1200px] mx-auto px-6 md:px-8 flex flex-col gap-10">
+          <div class="max-w-3xl flex flex-col gap-3">
+            <span class="font-label text-label-md text-primary">END-TO-END WORKFLOW</span>
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+              From Registration to Membership Card.
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-stretch">
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">STEP 01</span>
+              <h3 class="font-headline text-title-md text-on-surface">Enter Member Details</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">Full name, phone number, Aadhaar details, and required registration fields in Flutter.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">STEP 02</span>
+              <h3 class="font-headline text-title-md text-on-surface">Upload Documents</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">Personal photograph and Aadhaar document stored in Google Cloud Storage via backend.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-secondary">STEP 03</span>
+              <h3 class="font-headline text-title-md text-on-surface">Complete One-Time Payment</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">One-time standard membership fee through Razorpay (not a recurring subscription).</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">STEP 04</span>
+              <h3 class="font-headline text-title-md text-on-surface">Generate Membership Card</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">Consistent branded template populated with member photo, details, and unique ID.</p>
+            </div>
+            <div class="bg-primary-soft border border-primary/40 rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-on-primary-soft">STEP 05</span>
+              <h3 class="font-headline text-title-md text-on-primary-soft">Download and Print</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">Reopen via local cache and download or print repeatedly with no fixed limit.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. MEMBERSHIP CARD GENERATION SYSTEM -->
+      <section class="bg-surface-secondary border-b border-outline py-14 md:py-20">
+        <div class="max-w-[1200px] mx-auto px-6 md:px-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 flex flex-col gap-4">
+              <span class="font-label text-label-md text-primary">MEMBERSHIP CARD GENERATION SYSTEM</span>
+              <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
+                One Template. Personalised for Every Member.
+              </h2>
+              <p class="font-body text-body-md text-on-surface-muted max-w-prose">
+                The design template remains consistent across all members while dynamic data—member photograph, member name, unique member ID, and registration details—is populated to generate a personalised card and PDF.
+              </p>
+            </div>
+
+            <div class="lg:col-span-5">
+              <div class="p-6 rounded-lg bg-primary-soft border border-primary/30 flex flex-col gap-2">
+                <p class="font-headline text-title-md text-on-primary-soft">
+                  &#34;Generate once. Access, download and print whenever needed.&#34;
+                </p>
+                <p class="font-body text-body-sm text-on-surface-muted">
+                  Generated card data is cached locally in the mobile app so members can reopen, download, and print their card repeatedly without paying again or regenerating it each time.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 & 6. SYSTEM ARCHITECTURE & ADMINISTRATIVE MANAGEMENT -->
+      <section id="architecture" class="border-b border-outline py-14 md:py-20 bg-surface">
+        <div class="max-w-[1200px] mx-auto px-6 md:px-8 flex flex-col gap-12">
+          <div class="max-w-3xl flex flex-col gap-3">
+            <span class="font-label text-label-md text-primary">SYSTEM ARCHITECTURE</span>
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+              A Cloud-Backed Registration Pipeline.
+            </h2>
+          </div>
+
+          <!-- Conceptual Architecture Diagram -->
+          <div class="bg-surface-secondary border border-outline rounded-lg p-6 md:p-8 flex flex-col items-center gap-4 text-center">
+            <div class="px-5 py-3 rounded bg-surface-card border border-primary text-on-surface font-headline text-title-md shadow-sm">
+              Flutter Mobile Application
+            </div>
+            <div class="font-label text-title-lg text-primary" aria-hidden="true">↕</div>
+            <div class="px-6 py-3 rounded bg-primary-soft border border-primary/50 text-on-primary-soft font-headline text-title-md shadow-sm">
+              Node.js Backend — Google Cloud Run
+            </div>
+            <div class="grid grid-cols-3 gap-8 font-label text-title-lg text-on-surface-muted" aria-hidden="true">
+              <span>↙</span><span>↓</span><span>↘</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-2xl">
+              <div class="px-4 py-3 rounded bg-surface-card border border-outline font-label text-label-md text-on-surface shadow-sm">Firebase Firestore</div>
+              <div class="px-4 py-3 rounded bg-surface-card border border-outline font-label text-label-md text-on-surface shadow-sm">Google Cloud Storage</div>
+              <div class="px-4 py-3 rounded bg-surface-card border border-outline font-label text-label-md text-secondary shadow-sm">Razorpay</div>
+            </div>
+            <div class="font-label text-title-lg text-primary" aria-hidden="true">↓</div>
+            <div class="px-5 py-2.5 rounded bg-surface-card border border-outline font-label text-label-md text-on-surface shadow-sm">
+              Admin Dashboard (Separate URL)
+            </div>
+            <div class="font-label text-title-lg text-primary" aria-hidden="true">↓</div>
+            <div class="px-5 py-2.5 rounded bg-surface-card border border-secondary/50 font-label text-label-md text-secondary shadow-sm">
+              Consolidated PDF Export (GET Endpoint)
+            </div>
+            <p class="font-body text-body-sm text-on-surface-muted pt-2 max-w-xl">
+              Conceptual architecture based on the implemented system. Specific API routes and internal security mechanisms are not represented.
+            </p>
+          </div>
+
+          <!-- 6 Architecture Layers -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+            <div class="bg-surface-card border border-outline rounded-lg p-6 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">LAYER 01 · MOBILE</span>
+              <h3 class="font-headline text-title-lg text-on-surface">Flutter / Dart</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">TV streaming, registration, info collection, document upload, Razorpay experience, card/PDF access, local caching.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-6 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">LAYER 02 · BACKEND API</span>
+              <h3 class="font-headline text-title-lg text-on-surface">Node.js on Cloud Run</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">Handles app API requests, coordinates registration &amp; uploads, integrates Razorpay, stores records, and serves PDF export.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-6 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">LAYER 03 · DATABASE</span>
+              <h3 class="font-headline text-title-lg text-on-surface">Firebase Firestore</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">Stores member details, registration records, and associated membership information.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-6 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">LAYER 04 · FILE STORAGE</span>
+              <h3 class="font-headline text-title-lg text-on-surface">Google Cloud Storage</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">Stores uploaded member photographs and Aadhaar documents. Intended to restrict document access to authorised personnel.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-6 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-secondary">LAYER 05 · PAYMENTS</span>
+              <h3 class="font-headline text-title-lg text-on-surface">Razorpay</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">Handles one-time membership fee collection during registration.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-6 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-secondary">LAYER 06 · ADMINISTRATION</span>
+              <h3 class="font-headline text-title-lg text-on-surface">Admin &amp; PDF Export</h3>
+              <p class="font-body text-body-sm text-on-surface-muted">Separate admin URL to view members &amp; documents, plus a dedicated GET endpoint for consolidated PDF export.</p>
+            </div>
+          </div>
+
+          <!-- Administrative Management Callout -->
+          <div class="bg-surface-secondary border border-outline rounded-lg p-6 md:p-8 flex flex-col gap-4">
+            <span class="font-label text-label-md text-secondary">ADMINISTRATIVE MANAGEMENT SYSTEM</span>
+            <h3 class="font-headline text-headline-md text-on-surface">
+              From Individual Registrations to Centralised Administration.
+            </h3>
+            <p class="font-body text-body-md text-on-surface-muted max-w-3xl">
+              A separate administrative URL lets administrators review registered members, uploaded photographs, and submitted Aadhaar documents. A dedicated GET endpoint triggers the generation and download of a consolidated PDF containing the member list, unique member IDs, and document references—replacing manual record compilation after the registration event.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. ENGINEERING CONTRIBUTIONS -->
+      <section id="engineering" class="bg-surface-secondary border-b border-outline py-14 md:py-20">
+        <div class="max-w-[1200px] mx-auto px-6 md:px-8 flex flex-col gap-10">
+          <div class="max-w-3xl flex flex-col gap-3">
+            <span class="font-label text-label-md text-primary">ENGINEERING CONTRIBUTIONS</span>
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+              Engineering the Workflows Behind the Platform.
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">01 — IN-APP TV STREAMING</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Integrated the official public streaming URL into the Flutter application&#39;s home screen.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">02 — DIGITAL MEMBERSHIP REGISTRATION</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Implemented a mobile registration flow collecting member information, phone number, photograph and Aadhaar details.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">03 — DOCUMENT UPLOAD INTEGRATION</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Connected the mobile application to the backend document-storage workflow using Google Cloud Storage.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-secondary">04 — RAZORPAY PAYMENT INTEGRATION</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Integrated Razorpay for one-time membership fee collection.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">05 — AUTOMATED CARD GENERATION</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Implemented a reusable card-generation system using a common branded template populated with individual member details.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">06 — PDF GENERATION</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Implemented PDF generation for individual membership documents and consolidated administrative reporting.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">07 — LOCAL CACHING</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Implemented local caching so generated membership information and cards can be accessed again without unnecessary regeneration.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">08 — REPEAT DOWNLOAD AND PRINT</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Enabled members to download and print their membership cards repeatedly whenever required.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">09 — CLOUD-BACKED DATA MANAGEMENT</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Used Firebase Firestore for member records and Google Cloud Storage for uploaded documents and images.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+              <span class="font-label text-label-md text-secondary">10 — ADMINISTRATIVE ACCESS</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Provided a separate admin interface for viewing member submissions and uploaded information.</p>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2 md:col-span-2">
+              <span class="font-label text-label-md text-secondary">11 — CONSOLIDATED MEMBERSHIP EXPORT</span>
+              <p class="font-body text-body-sm text-on-surface-muted">Implemented a dedicated GET endpoint that generates a single PDF containing the member list, unique IDs and document references.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. MODERNISATION STORY -->
+      <section id="modernisation" class="border-b border-outline py-14 md:py-20 bg-surface">
+        <div class="max-w-[1200px] mx-auto px-6 md:px-8 flex flex-col gap-10">
+          <div class="max-w-3xl flex flex-col gap-3">
+            <span class="font-label text-label-md text-secondary">MODERNISATION STORY</span>
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+              Modernising the Membership Process with Automation.
+            </h2>
+            <p class="font-body text-body-lg text-on-surface-muted">
+              Transforming a manual membership workflow into a connected digital system — from manual coordination to an automated digital membership workflow.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+            <!-- BEFORE -->
+            <div class="bg-surface-secondary border border-outline rounded-lg p-6 flex flex-col gap-4">
+              <span class="font-label text-label-md text-on-surface-muted">BEFORE — TRADITIONAL / MANUAL PROCESS</span>
+              <h3 class="font-headline text-title-lg text-on-surface">Manual Coordination</h3>
+              <ul class="flex flex-col gap-2.5 font-body text-body-md text-on-surface-muted">
+                <li>• More manual registration handling</li>
+                <li>• Individual information collection</li>
+                <li>• Manual coordination of membership records</li>
+                <li>• Separate handling of membership documentation</li>
+                <li>• Greater administrative effort in compiling member lists</li>
+              </ul>
+            </div>
+
+            <!-- AFTER -->
+            <div class="bg-primary-soft border border-primary/40 rounded-lg p-6 flex flex-col gap-4">
+              <span class="font-label text-label-md text-on-primary-soft">AFTER — DIGITAL MEMBERSHIP PLATFORM</span>
+              <h3 class="font-headline text-title-lg text-on-primary-soft">Automated Digital Workflow</h3>
+              <ul class="flex flex-col gap-2.5 font-body text-body-md text-on-surface">
+                <li>• Mobile-based registration &amp; digital document submission</li>
+                <li>• One-time online payment via Razorpay</li>
+                <li>• Automated personalised membership card generation</li>
+                <li>• Locally cached membership card with repeat downloads &amp; printing</li>
+                <li>• Centralised cloud-backed records &amp; consolidated PDF export</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9 & 10. TECHNOLOGY STACK & PROJECT OUTCOME -->
+      <section id="tech-stack" class="bg-surface-secondary border-b border-outline py-14 md:py-20">
+        <div class="max-w-[1200px] mx-auto px-6 md:px-8 flex flex-col gap-12">
+          <div class="flex flex-col gap-6">
+            <div class="max-w-2xl flex flex-col gap-2">
+              <span class="font-label text-label-md text-primary">TECHNOLOGY STACK</span>
+              <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">
+                The Technology Behind the Platform.
+              </h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+                <span class="font-label text-label-md text-primary">MOBILE DEVELOPMENT</span>
+                <span class="font-body text-body-md text-on-surface">Flutter · Dart</span>
+              </div>
+              <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+                <span class="font-label text-label-md text-primary">BACKEND DEVELOPMENT</span>
+                <span class="font-body text-body-md text-on-surface">Node.js</span>
+              </div>
+              <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+                <span class="font-label text-label-md text-primary">CLOUD INFRASTRUCTURE</span>
+                <span class="font-body text-body-md text-on-surface">Google Cloud Run</span>
+              </div>
+              <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+                <span class="font-label text-label-md text-primary">DATABASE</span>
+                <span class="font-body text-body-md text-on-surface">Firebase Firestore</span>
+              </div>
+              <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+                <span class="font-label text-label-md text-primary">CLOUD STORAGE</span>
+                <span class="font-body text-body-md text-on-surface">Google Cloud Storage</span>
+              </div>
+              <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2">
+                <span class="font-label text-label-md text-secondary">PAYMENT INTEGRATION</span>
+                <span class="font-body text-body-md text-on-surface">Razorpay</span>
+              </div>
+              <div class="bg-surface-card border border-outline rounded-lg p-5 shadow-sm flex flex-col gap-2 sm:col-span-2">
+                <span class="font-label text-label-md text-primary">DOCUMENT &amp; DATA HANDLING</span>
+                <span class="font-body text-body-md text-on-surface">PDF Generation · Local Caching</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Project Outcome -->
+          <div class="bg-surface-card border border-outline rounded-lg p-6 md:p-8 shadow-sm flex flex-col gap-5">
+            <span class="font-label text-label-md text-secondary">PROJECT OUTCOME</span>
+            <h3 class="font-headline text-headline-md text-on-surface">
+              A Modernised Digital Path from Public Engagement to Membership.
+            </h3>
+            <p class="font-body text-body-md text-on-surface-muted max-w-3xl">
+              The platform combines <strong class="font-bold text-on-surface">Velicham TV</strong>&#39;s free in-app streaming experience with a digital membership-registration workflow built for the <strong class="font-bold text-on-surface">Velicham TV</strong> and VCK collaboration—spanning mobile development, backend services, cloud storage, one-time payment integration, automated card generation, and consolidated administrative PDF reporting.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 font-body text-body-sm text-on-surface">
+              <span>• Free in-app TV stream</span>
+              <span>• Digital onboarding</span>
+              <span>• One-time Razorpay fee</span>
+              <span>• Automated card generation</span>
+              <span>• Repeat card download/print</span>
+              <span>• Locally cached card data</span>
+              <span>• Cloud-backed doc storage</span>
+              <span>• Centralised admin review</span>
+              <span>• Consolidated PDF export</span>
+              <span>• Modernised operations</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 11. FOOTER -->
+    <footer class="bg-surface py-8">
+      <div class="max-w-[1200px] mx-auto px-6 md:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <p class="font-headline text-title-md text-on-surface">Praveen — Engineering Case Study</p>
+          <p class="font-label text-label-md text-on-surface-muted">Project: <strong class="font-bold text-on-surface">Velicham TV</strong> · Focus: Mobile Engineering · Backend Development · Cloud Infrastructure</p>
+        </div>
+        <p class="font-label text-label-md text-on-surface-muted">© 2026 Praveen</p>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const toggleBtn = document.getElementById('mobile-menu-toggle');
+      const drawer = document.getElementById('mobile-nav-drawer');
+      if (toggleBtn && drawer) {
+        toggleBtn.addEventListener('click', function () {
+          const isOpen = !drawer.hasAttribute('hidden');
+          if (isOpen) {
+            drawer.setAttribute('hidden', '');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          } else {
+            drawer.removeAttribute('hidden');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          }
+        });
+        drawer.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            drawer.setAttribute('hidden', '');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      const navLinks = document.querySelectorAll('[data-nav-link]');
+      const sectionIds = Array.from(navLinks).map(function (l) {
+        return l.getAttribute('href').replace('#', '');
+      });
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              navLinks.forEach(function (link) {
+                const target = link.getAttribute('href').replace('#', '');
+                if (target === entry.target.id) {
+                  link.classList.add('text-primary');
+                  link.classList.remove('text-on-surface-muted');
+                } else {
+                  link.classList.remove('text-primary');
+                  link.classList.add('text-on-surface-muted');
+                }
+              });
+            }
+          });
+        }, { rootMargin: '-20% 0px -65% 0px' });
+
+        sectionIds.forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) observer.observe(el);
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
